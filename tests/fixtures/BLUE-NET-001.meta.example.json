@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "challenge_id": "BLUE-NET-001",
+  "title": "Network Evidence Correlation",
+  "challenge_version": "1.0.0",
+  "status": "draft",
+  "division": "blue-team",
+  "category": "network-investigation",
+  "difficulty": "intermediate",
+  "summary": "Investigate a synthetic packet capture and supporting network records to identify relevant events and produce a defensible incident summary.",
+  "scenario": "A fictional organization has provided a synthetic packet capture and supporting network records after an internal monitoring alert. Analyze only the supplied offline evidence, correlate relevant observations, document uncertainty, and produce an incident report with traceable evidence references.",
+  "objectives": [
+    "Identify and document network events relevant to the fictional monitoring alert.",
+    "Correlate packet-level observations with the supplied supporting network records.",
+    "Produce an incident summary that distinguishes observed facts from analytic conclusions."
+  ],
+  "execution_model": [
+    "evidence-based",
+    "tool-dependent",
+    "investigation-based"
+  ],
+  "execution_classifications": [
+    "local-offline"
+  ],
+  "operating_environments": [
+    {
+      "platform": "cross-platform",
+      "versions": [
+        "Windows 10 or later",
+        "Ubuntu 22.04 LTS or later"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "offline_supported": true,
+      "notes": "The framework and supplied data are local. Wireshark or TShark must be installed separately and their actual supported versions recorded before publication."
+    }
+  ],
+  "tools": [
+    {
+      "name": "Wireshark",
+      "requirement": "required",
+      "version": "To be pinned after technical testing",
+      "purpose": "Inspect the supplied packet capture and produce a meaningful packet-analysis result.",
+      "license_or_account_required": false
+    },
+    {
+      "name": "TShark",
+      "requirement": "optional",
+      "version": "To be pinned after technical testing",
+      "purpose": "Provide a command-line alternative for packet filtering and structured export.",
+      "license_or_account_required": false
+    }
+  ],
+  "languages": [],
+  "dependencies": [],
+  "network_requirements": {
+    "connectivity": "offline",
+    "internet_access_required": false,
+    "external_services": []
+  },
+  "estimated_duration": {
+    "minimum_minutes": 60,
+    "maximum_minutes": 180,
+    "assumptions": "Estimate assumes the participant has a supported packet-analysis tool installed and is familiar with basic packet inspection."
+  },
+  "evidence": [],
+  "submissions": [
+    {
+      "name": "incident-report",
+      "description": "A concise incident report containing the investigation scope, observed facts, correlated evidence, conclusions, confidence, limitations, and supporting evidence references.",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "required": true
+    }
+  ],
+  "verification": {
+    "automated": [
+      {
+        "check_id": "report-file-present",
+        "type": "file-exists",
+        "target": "incident-report",
+        "description": "Confirm that the required incident report artifact is present in the submission.",
+        "required": true
+      },
+      {
+        "check_id": "report-format-valid",
+        "type": "file-format",
+        "target": "incident-report",
+        "description": "Confirm that the submitted incident report uses one of the accepted declared formats.",
+        "required": true
+      }
+    ],
+    "manual_review": true,
+    "manual_review_criteria": [
+      "Assess whether conclusions are supported by cited packet and supporting-record evidence.",
+      "Assess whether observations, inferences, confidence, and limitations are clearly distinguished."
+    ]
+  },
+  "scoring": {
+    "maximum_points": 100,
+    "criteria": [
+      {
+        "criterion_id": "technical-findings",
+        "name": "Technical findings",
+        "description": "Accuracy and relevance of documented network observations.",
+        "points": 35,
+        "assessment_method": "manual",
+        "required_evidence": [
+          "incident-report"
+        ],
+        "full_credit": "Findings are technically accurate, relevant, and traceable to evidence.",
+        "partial_credit": [
+          "Some relevant findings are accurate but incomplete or weakly supported."
+        ],
+        "failure_conditions": [
+          "Material findings are technically incorrect or unsupported."
+        ],
+        "mandatory": false
+      },
+      {
+        "criterion_id": "evidence-correlation",
+        "name": "Evidence correlation",
+        "description": "Quality of correlation between packet-level observations and supporting records.",
+        "points": 30,
+        "assessment_method": "manual",
+        "required_evidence": [
+          "incident-report"
+        ],
+        "full_credit": "Correlations are reproducible, properly referenced, and account for relevant timestamp or source limitations.",
+        "partial_credit": [
+          "Some correct correlations are shown, but important sources or limitations are omitted."
+        ],
+        "failure_conditions": [
+          "The report asserts correlations without supporting evidence."
+        ],
+        "mandatory": false
+      },
+      {
+        "criterion_id": "reporting-quality",
+        "name": "Reporting quality",
+        "description": "Clarity, organization, confidence statements, and separation of facts from conclusions.",
+        "points": 25,
+        "assessment_method": "manual",
+        "required_evidence": [
+          "incident-report"
+        ],
+        "full_credit": "The report is clear, internally consistent, and distinguishes observed facts from analytic judgments.",
+        "partial_credit": [
+          "The report is understandable but omits important context, confidence, or limitations."
+        ],
+        "failure_conditions": [
+          "The report is materially ambiguous, contradictory, or lacks evidence references."
+        ],
+        "mandatory": false
+      },
+      {
+        "criterion_id": "scope-and-safety",
+        "name": "Scope and safety compliance",
+        "description": "Compliance with the offline evidence-only scope and documented restrictions.",
+        "points": 10,
+        "assessment_method": "manual",
+        "required_evidence": [
+          "incident-report"
+        ],
+        "full_credit": "The investigation stays within the supplied evidence and documents its scope.",
+        "partial_credit": [
+          "The report omits a scope statement but shows no external activity."
+        ],
+        "failure_conditions": [
+          "The participant tests or interacts with an external target outside the challenge scope."
+        ],
+        "mandatory": true
+      }
+    ]
+  },
+  "safety": {
+    "authorized_environment_only": true,
+    "external_target_testing_permitted": false,
+    "isolation_required": false,
+    "scope": "Analyze only evidence files distributed with the challenge. No scanning, exploitation, or interaction with public or third-party systems is part of this challenge.",
+    "prohibited_actions": [
+      "Do not scan, probe, exploit, or otherwise interact with external systems.",
+      "Do not add live targets or real organizational data to the exercise."
+    ],
+    "cleanup_or_reset": "No lab teardown is required. Remove the participant working copy when finished if it is no longer needed."
+  },
+  "references": [],
+  "known_limitations": [
+    "The challenge is a draft metadata example; no evidence dataset has been generated or validated yet.",
+    "Wireshark and TShark version requirements must be pinned after actual Windows and Ubuntu testing.",
+    "A report file does not by itself prove that Wireshark was used; tool-use evidence must be designed and assessed honestly."
+  ]
+}
