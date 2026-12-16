@@ -1,0 +1,20 @@
+{
+  "manifest_version": "1.0",
+  "files": [
+    {
+      "path": "evidence/pcap/edge-traffic.pcap",
+      "sha256": "a36672249e7429b70e235e59ce29b3408f1cdf35448c365dafcd297175acbda3",
+      "size_bytes": 1228
+    },
+    {
+      "path": "evidence/logs/dns-resolver.csv",
+      "sha256": "915ae17e334b3dddb6f3653b525e1e082c7797b8c001f19633d6aee71a2d277c",
+      "size_bytes": 315
+    },
+    {
+      "path": "evidence/logs/firewall.csv",
+      "sha256": "730e777dad0cbf2f17e7d75f2ece3367799d696897141e1f7c482efed04b99f6",
+      "size_bytes": 440
+    }
+  ]
+}

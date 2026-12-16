@@ -1,0 +1,3 @@
+timestamp_utc,resolver,client_ip,query_name,query_type,answer,ttl_seconds,response_code,record_id
+2026-11-17T14:30:59.000Z,DNS-CORE-01,10.44.8.23,artifact-sync.example,A,198.51.100.44,300,NOERROR,DNS-77104
+2026-11-17T14:31:12.000Z,DNS-CORE-01,10.44.8.23,updates.vendor.example,A,192.0.2.80,300,NOERROR,DNS-77105
