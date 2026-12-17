@@ -1,0 +1,129 @@
+{
+  "catalog_schema_version": "1.0",
+  "generated_from": "validated challenge metadata; private assessment internals excluded",
+  "challenges": [
+    {
+      "challenge_id": "BLUE-NET-001",
+      "title": "Network Evidence Correlation",
+      "challenge_version": "1.0.0",
+      "status": "draft",
+      "division": "blue-team",
+      "category": "network-investigation",
+      "difficulty": "intermediate",
+      "summary": "Correlate a synthetic packet capture with DNS resolver and firewall records to produce a defensible incident report.",
+      "scenario": "A fictional organization supplied an offline packet capture and supporting DNS/firewall exports after an alert concerning an outbound TCP session. Analyze only the supplied synthetic evidence, correlate the sources, distinguish observations from inferences, and document uncertainty.",
+      "objectives": [
+        "Identify and document network events relevant to the fictional monitoring alert.",
+        "Correlate packet-level observations with the supplied supporting network records.",
+        "Produce an incident summary that distinguishes observed facts from analytic conclusions."
+      ],
+      "execution_model": [
+        "evidence-based",
+        "tool-dependent",
+        "investigation-based"
+      ],
+      "execution_classifications": [
+        "local-offline"
+      ],
+      "operating_environments": [
+        {
+          "platform": "cross-platform",
+          "versions": [
+            "Windows 10 or later",
+            "Ubuntu 22.04 LTS or later"
+          ],
+          "architectures": [
+            "x86_64"
+          ],
+          "offline_supported": true,
+          "notes": "The framework and supplied data are local. Wireshark or TShark must be installed separately and their actual supported versions recorded before publication."
+        }
+      ],
+      "tools": [
+        {
+          "name": "Wireshark",
+          "requirement": "required",
+          "version": "4.x (record exact installed version during technical testing)",
+          "purpose": "Inspect the supplied packet capture, review DNS and TCP flows, and document packet-level observations.",
+          "license_or_account_required": false,
+          "notes": "Must be installed separately. Record the exact version used during QA and participant execution."
+        },
+        {
+          "name": "TShark",
+          "requirement": "optional",
+          "version": "4.x (record exact installed version if used)",
+          "purpose": "Provide an optional command-line method to inspect the same supplied packet capture and export structured observations.",
+          "license_or_account_required": false,
+          "notes": "Not required when Wireshark is used."
+        }
+      ],
+      "network_requirements": {
+        "connectivity": "offline",
+        "internet_access_required": false
+      },
+      "estimated_duration": {
+        "minimum_minutes": 60,
+        "maximum_minutes": 180,
+        "assumptions": "Estimate assumes the participant has a supported packet-analysis tool installed and is familiar with basic packet inspection."
+      },
+      "evidence": [
+        {
+          "path": "evidence/pcap/edge-traffic.pcap",
+          "format": "pcap",
+          "provenance": "synthetic",
+          "description": "Synthetic Ethernet/IPv4 PCAP containing DNS and TCP/HTTP exchanges for the fictional endpoint.",
+          "download_url": "https://raw.githubusercontent.com/DRA3V50/Adversarial-OPSEC/main/challenges/BLUE-NET-001/evidence/pcap/edge-traffic.pcap"
+        },
+        {
+          "path": "evidence/logs/dns-resolver.csv",
+          "format": "csv",
+          "provenance": "synthetic",
+          "description": "Synthetic resolver query and A-record response export for the fictional endpoint.",
+          "download_url": "https://raw.githubusercontent.com/DRA3V50/Adversarial-OPSEC/main/challenges/BLUE-NET-001/evidence/logs/dns-resolver.csv"
+        },
+        {
+          "path": "evidence/logs/firewall.csv",
+          "format": "csv",
+          "provenance": "synthetic",
+          "description": "Synthetic perimeter firewall allow/deny records for the investigation window.",
+          "download_url": "https://raw.githubusercontent.com/DRA3V50/Adversarial-OPSEC/main/challenges/BLUE-NET-001/evidence/logs/firewall.csv"
+        }
+      ],
+      "submissions": [
+        {
+          "name": "incident-report",
+          "description": "A concise incident report containing the investigation scope, observed facts, correlated evidence, conclusions, confidence, limitations, and supporting evidence references.",
+          "formats": [
+            "md",
+            "pdf"
+          ],
+          "required": true,
+          "template_url": "https://raw.githubusercontent.com/DRA3V50/Adversarial-OPSEC/main/challenges/BLUE-NET-001/templates/incident-report-template.md"
+        }
+      ],
+      "safety": {
+        "scope": "Analyze only evidence files distributed with the challenge. No scanning, exploitation, or interaction with public or third-party systems is part of this challenge.",
+        "external_target_testing_permitted": false,
+        "prohibited_actions": [
+          "Do not scan, probe, exploit, or otherwise interact with external systems.",
+          "Do not add live targets or real organizational data to the exercise."
+        ]
+      },
+      "known_limitations": [
+        "The packet capture is a compact synthetic training sample and does not represent a complete enterprise network history.",
+        "The capture and supporting CSV records are generated for this exercise; no live network or third-party data was collected.",
+        "A visible HTTP POST and firewall allow record do not independently establish malicious intent, unauthorized use, data theft, or attribution.",
+        "The exercise does not include endpoint telemetry, user identity records, authorization records, or decrypted TLS evidence.",
+        "The firewall-denied SMB event is documented in the firewall CSV and is not represented as a completed SMB flow in the supplied PCAP."
+      ],
+      "documents": {
+        "readme": "# BLUE-NET-001 — Network Evidence Correlation\n\n**Status:** Draft — technical testing required.\n\nThis challenge is an offline, evidence-based network investigation using wholly synthetic packet and log data. It is not a live-target exercise and does not establish malicious intent from an indicator alone.\n\n## Package contents\n- `meta.json` — challenge metadata.\n- `instructions/` — scenario, execution, and submission instructions.\n- `evidence/` — synthetic PCAP and supporting DNS/firewall records, with a SHA-256 manifest.\n- `templates/` — incident report template.\n\n## Start here\nRead `instructions/scenario.md`, then `instructions/execution.md` and `instructions/submission.md`.\n",
+        "scenario": "# Scenario — Network Evidence Correlation\n\n## Case\n**Case ID:** NETA-2026-017  \n**Organization:** Meridian Design Cooperative (fictional)  \n**Endpoint:** ENG-WS-042  \n**Endpoint address:** `10.44.8.23`  \n**Resolver:** `10.44.8.10`  \n**Evidence window:** 17 November 2026, 14:30–14:33 UTC\n\n## Situation\nThe fictional security operations team received an alert concerning an outbound TCP session from ENG-WS-042 to `198.51.100.44` on destination port `8080`. The team supplied one packet capture and two related records: a DNS resolver export and a perimeter firewall export. The records are synthetic and were assembled for this exercise.\n\nThe firewall export also contains a denied outbound SMB attempt to `203.0.113.9` on port `445`. Determine what the supplied records establish about that event, and what they do not establish. Do not assume that all records describe one connection.\n\n## Objectives\n1. Establish the DNS resolution relevant to the flagged endpoint connection.\n2. Reconstruct the packet-level sequence for the TCP session, including any visible application-layer information.\n3. Correlate the PCAP observations with DNS and firewall records using time, addresses, ports, and identifiers.\n4. Distinguish directly observed facts from hypotheses about purpose, authorization, or impact.\n5. Produce a concise, evidence-referenced incident report with confidence and limitations.\n\n## Questions to answer\n- Which hostname is associated with `198.51.100.44` in the supplied DNS evidence?\n- What protocol, source/destination ports, and application request are visible in the packet capture?\n- Which firewall record corresponds most closely to that session? Explain the correlation.\n- What does the denied SMB record show, and is a matching completed SMB session present in the supplied PCAP?\n- Does the evidence prove malware, data theft, or unauthorized activity? Explain the limits of the evidence.\n\n## Scope\nAll evidence is synthetic. Public documentation address ranges (`192.0.2.0/24`, `198.51.100.0/24`, and `203.0.113.0/24`) are used intentionally. Hostnames use the reserved `.example` suffix. Analyze only the distributed files. No DNS lookups, scans, connections, exploitation, or other interaction with external systems is required or permitted.\n",
+        "execution": "# Execution Instructions\n\n## Requirements\n- A local copy of this challenge package.\n- Wireshark 4.x (required for the primary GUI workflow). Record the exact installed version in your report.\n- TShark 4.x is optional and may be used as a command-line alternative where available.\n- No internet connection is required.\n\n## Integrity check\nFrom the repository root, run the framework's evidence verification command after the package is present:\n\n```powershell\naopsec verify-evidence challenges\\BLUE-NET-001\n```\n\nOn Ubuntu/Linux:\n\n```bash\naopsec verify-evidence challenges/BLUE-NET-001\n```\n\nThe package validator checks the manifest, declared evidence paths, file sizes, and SHA-256 digests. Do not edit evidence files; any modification invalidates their recorded hashes.\n\n## Wireshark workflow\n1. Open `evidence/pcap/edge-traffic.pcap` in Wireshark.\n2. Confirm the capture's displayed time zone and use UTC when documenting timestamps.\n3. Begin with the display filter `dns || ip.addr == 198.51.100.44 || tcp.port == 8080`.\n4. Inspect the DNS query/response and identify the returned A record.\n5. Follow the TCP stream for the `10.44.8.23` to `198.51.100.44:8080` session. Record only the relevant request/response facts.\n6. Compare the observed flow with the DNS resolver and firewall CSV records.\n7. Review the denied SMB firewall event separately. Do not assume it appears in the PCAP.\n\n## Optional TShark workflow\nIf TShark is installed, the following read-only commands may assist: \n\n```powershell\ntshark -r challenges\\BLUE-NET-001\\evidence\\pcap\\edge-traffic.pcap -Y \"dns || ip.addr == 198.51.100.44 || tcp.port == 8080\"\n```\n\n```bash\ntshark -r challenges/BLUE-NET-001/evidence/pcap/edge-traffic.pcap -Y 'dns || ip.addr == 198.51.100.44 || tcp.port == 8080'\n```\n\nThese commands read the supplied file only. They do not send network traffic.\n\n## Analysis requirements\n- Cite packet numbers and log record identifiers where practical.\n- Use UTC consistently.\n- Separate observations from inferences.\n- Do not infer maliciousness, attribution, or data theft solely from a DNS answer, destination port, or HTTP POST.\n- Note that the SMB deny event is present in firewall records but is not represented as a completed SMB connection in the supplied capture.\n",
+        "submission": "# Submission Instructions\n\nSubmit one completed incident report using `templates/incident-report-template.md`. Accepted formats are Markdown (`.md`) or PDF (`.pdf`). Name the file `incident-report.md` or `incident-report.pdf`.\n\nYour report must include:\n- investigation scope and method;\n- tool name and exact version;\n- UTC event timeline;\n- DNS, packet-capture, and firewall observations;\n- evidence correlation with packet numbers or record IDs;\n- assessment with a stated confidence level;\n- limitations and alternative explanations;\n- recommendations proportionate to the evidence.\n\nDo not submit modified copies of the supplied evidence as original evidence. Do not include real organizational data, credentials, or information from systems outside this fictional exercise.\n"
+      },
+      "source_url": "https://github.com/DRA3V50/Adversarial-OPSEC/tree/main/challenges/BLUE-NET-001",
+      "demo_only": true
+    }
+  ]
+}
