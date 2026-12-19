@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DIVISIONS, DIFFICULTIES } from './data/divisions';
-import { findTool } from './data/toolRegistry';
+import { findTool, TOOL_CATEGORIES, TOOL_REGISTRY } from './data/toolRegistry';
+import { buildAopsecToolGuide } from './data/toolGuides';
 import type { Challenge, Difficulty, PublicCatalog } from './types';
 import './styles.css';
 
-type View = 'overview' | 'challenges' | 'learning' | 'labs';
+type View = 'overview' | 'challenges' | 'learning' | 'labs' | 'tools';
 type DetailTab = 'overview' | 'instructions' | 'evidence' | 'tools';
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -42,6 +43,17 @@ function formatDuration(minimum: number, maximum: number): string {
   return `${format(minimum)}–${format(maximum)}`;
 }
 
+function toolAccessLabel(mode: string): string {
+  const labels: Record<string, string> = {
+    'local-desktop': 'Local desktop application',
+    'local-cli': 'Command-line application',
+    browser: 'Browser application',
+    'remote-workspace': 'Remote laboratory workspace',
+    'local-service': 'Local system service',
+  };
+  return labels[mode] ?? titleCase(mode);
+}
+
 function renderInlineMarkdown(value: string, keyPrefix: string): ReactNode[] {
   // Render a deliberately small, safe Markdown subset without injecting HTML.
   // This also normalizes escaped Markdown punctuation found in some authored documents.
@@ -63,8 +75,13 @@ function renderInlineMarkdown(value: string, keyPrefix: string): ReactNode[] {
       nodes.push(<em key={`${keyPrefix}-${index++}`}>{token.slice(1, -1)}</em>);
     } else {
       const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
-      if (link) nodes.push(<a key={`${keyPrefix}-${index++}`} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>);
-      else nodes.push(token);
+      if (link) {
+        const candidate = link[2];
+        const isAopsecOwnedLink = /^https:\/\/github\.com\/DRA3V50\/Adversarial-OPSEC(?:[/?#]|$)/.test(candidate)
+          || /^https:\/\/raw\.githubusercontent\.com\/DRA3V50\/Adversarial-OPSEC\//.test(candidate);
+        if (isAopsecOwnedLink) nodes.push(<a key={`${keyPrefix}-${index++}`} href={candidate} target="_blank" rel="noreferrer">{link[1]}</a>);
+        else nodes.push(link[1]);
+      } else nodes.push(token);
     }
     cursor = position + token.length;
   }
@@ -192,12 +209,12 @@ function ToolCard({ name, requirement, version, purpose }: { name: string; requi
     <div className="tool-card">
       <div className="tool-mark"><Icon name={name.toLowerCase() === 'wireshark' ? 'network' : 'terminal'} size={20}/></div>
       <div className="tool-copy"><div className="tool-title-row"><strong>{name}</strong><span className={`requirement ${requirement}`}>{requirement}</span></div><p>{purpose}</p><span className="muted-small">{version || 'Version not specified'}</span></div>
-      {registry ? <a className="tool-doc-link" href={registry.documentationUrl} target="_blank" rel="noreferrer">Official documentation <Icon name="external" size={14}/></a> : <span className="muted-small">Registry entry pending</span>}
+      {registry ? <span className="muted-small">Original AOPSEC guide available in Tool Library</span> : <span className="muted-small">Registry entry pending</span>}
     </div>
   );
 }
 
-function ChallengeDetail({ challenge, tab, setTab, onBack }: { challenge: Challenge; tab: DetailTab; setTab: (tab: DetailTab) => void; onBack: () => void }) {
+function ChallengeDetail({ challenge, tab, setTab, onBack, onBrowseTools }: { challenge: Challenge; tab: DetailTab; setTab: (tab: DetailTab) => void; onBack: () => void; onBrowseTools: () => void }) {
   const division = DIVISIONS.find((item) => item.id === challenge.division);
   const primaryEnv = challenge.operating_environments[0];
   return (
@@ -235,8 +252,9 @@ function ChallengeDetail({ challenge, tab, setTab, onBack }: { challenge: Challe
             <div className="integrity-callout"><Icon name="shield" size={18}/><div><strong>Evidence integrity requirement</strong><p>Use the repository's SHA-256 verifier before analysis. The browser catalog does not replace the local evidence verification command.</p></div></div>
           </div>}
           {tab === 'tools' && <div className="tab-panel">
-            <div className="panel-intro"><h2>Required and optional applications</h2><p>Tool requirements are rendered from this challenge's metadata. Documentation links open the official vendor or project documentation.</p></div>
+            <div className="panel-intro"><h2>Required and optional applications</h2><p>Tool requirements are rendered from this challenge metadata. Original Adversarial-OPSEC learning guides are available through the Tool Library.</p></div>
             <div className="tool-list">{challenge.tools.map((tool) => <ToolCard key={tool.name} {...tool}/>)}</div>
+            <div className="tool-library-link-row"><div><strong>Need another application?</strong><span>Browse the complete cybersecurity tool registry and its supported environments.</span></div><button className="secondary-button" onClick={onBrowseTools}>Open Tool Library <Icon name="arrow" size={15}/></button></div>
             <div className="lab-unavailable"><div className="lab-unavailable-icon"><Icon name="monitor" size={20}/></div><div><strong>Browser laboratory not connected</strong><p>This challenge declares a local-offline workflow. The remote Ubuntu workspace service has not been deployed; the portal will not pretend to launch a desktop tool.</p></div><span className="status-pill neutral">Not connected</span></div>
           </div>}
         </div>
@@ -263,6 +281,10 @@ function App() {
   const [environment, setEnvironment] = useState('all');
   const [showAllDivisions, setShowAllDivisions] = useState(false);
   const [learningLevel, setLearningLevel] = useState<Difficulty>('beginner');
+  const [toolSearch, setToolSearch] = useState('');
+  const [toolCategory, setToolCategory] = useState('all');
+  const [toolPlatform, setToolPlatform] = useState('all');
+  const [selectedToolId, setSelectedToolId] = useState('nmap');
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}catalog/challenges.json`)
@@ -292,6 +314,38 @@ function App() {
     return divisionMatch && difficultyMatch && toolMatch && environmentMatch && text.includes(search.toLowerCase().trim());
   }), [challenges, activeDivision, difficulty, tool, environment, search]);
 
+  const filteredToolEntries = useMemo(() => {
+    const normalizedSearch = toolSearch.trim().toLowerCase();
+    return TOOL_REGISTRY.filter((entry) => {
+      const category = TOOL_CATEGORIES.find((item) => item.id === entry.categoryId);
+      const searchable = [
+        entry.name,
+        entry.id,
+        entry.purpose,
+        entry.licenseNote,
+        entry.proposedWorkspaceProfile,
+        entry.safetyBoundary,
+        ...(category ? [category.name, category.description] : []),
+        ...entry.supportedOperatingSystems,
+      ].join(' ').toLowerCase();
+      const categoryMatch = toolCategory === 'all' || entry.categoryId === toolCategory;
+      const platformMatch = toolPlatform === 'all'
+        || entry.supportedOperatingSystems.some((platform) => platform.toLowerCase().includes(toolPlatform));
+      return categoryMatch && platformMatch && (!normalizedSearch || searchable.includes(normalizedSearch));
+    });
+  }, [toolSearch, toolCategory, toolPlatform]);
+
+  const selectedRegistryTool = filteredToolEntries.find((entry) => entry.id === selectedToolId)
+    ?? filteredToolEntries[0]
+    ?? null;
+
+  const resetToolFilters = () => {
+    setToolSearch('');
+    setToolCategory('all');
+    setToolPlatform('all');
+    setSelectedToolId('nmap');
+  };
+
   const chooseDivision = (division: string) => {
     setActiveDivision(division);
     setSelectedChallenge(null);
@@ -318,6 +372,7 @@ function App() {
           <button className={view === 'overview' && !selectedChallenge ? 'selected' : ''} onClick={() => {setView('overview'); setSelectedChallenge(null);}}><Icon name="grid"/>Overview</button>
           <button className={view === 'challenges' && !selectedChallenge ? 'selected' : ''} onClick={() => {setView('challenges'); setSelectedChallenge(null);}}><Icon name="layers"/>Challenge catalog<span className="nav-count">{challenges.length}</span></button>
           <button className={view === 'learning' ? 'selected' : ''} onClick={() => {setView('learning'); setSelectedChallenge(null);}}><Icon name="book"/>Learning paths</button>
+          <button className={view === 'tools' ? 'selected' : ''} onClick={() => {setView('tools'); setSelectedChallenge(null);}}><Icon name="layers"/>Tool library<span className="nav-count">{TOOL_REGISTRY.length}</span></button>
           <button className={view === 'labs' ? 'selected' : ''} onClick={() => {setView('labs'); setSelectedChallenge(null);}}><Icon name="terminal"/>Laboratories<span className="nav-soon">POC</span></button>
         </nav>
         <div className="sidebar-label division-label">OPERATIONAL DIVISIONS <button aria-label="Toggle all divisions" onClick={() => setShowAllDivisions((value) => !value)}>{showAllDivisions ? 'Less' : 'All 14'}</button></div>
@@ -337,7 +392,7 @@ function App() {
           {loadError && <div className="error-banner"><Icon name="info"/><div><strong>Challenge catalog could not be loaded</strong><p>{loadError} Run the catalog-generation command described in the web portal README, then refresh this page.</p></div></div>}
           {!catalog && !loadError && <div className="loading-state"><div className="spinner"/><span>Loading validated challenge catalog…</span></div>}
 
-          {catalog && selectedChallenge && <ChallengeDetail challenge={selectedChallenge} tab={detailTab} setTab={setDetailTab} onBack={() => {setSelectedChallenge(null); setView('challenges');}}/>}
+          {catalog && selectedChallenge && <ChallengeDetail challenge={selectedChallenge} tab={detailTab} setTab={setDetailTab} onBack={() => {setSelectedChallenge(null); setView('challenges');}} onBrowseTools={() => {setSelectedChallenge(null); setView('tools');}}/>}
 
           {catalog && !selectedChallenge && view === 'overview' && <>
             <section className="welcome-block"><div className="welcome-copy"><div className="overline"><span className="overline-line"/>CYBERSECURITY OPERATIONS & INTELLIGENCE</div><h1>Mission control for<br/><span>security operations.</span></h1><p>Explore practical investigations, technical assessments, and adversarial security training across the full operational landscape.</p><div className="welcome-actions"><button className="primary-button" onClick={() => {setView('challenges'); resetFilters();}}>Explore challenge catalog <Icon name="arrow" size={16}/></button><button className="secondary-button" onClick={() => setView('learning')}>Explore learning paths</button></div></div><div className="welcome-visual"><div className="radar-grid"><div className="radar-ring ring-one"/><div className="radar-ring ring-two"/><div className="radar-ring ring-three"/><div className="radar-sweep"/><div className="radar-center"><Icon name="shield" size={32}/></div><span className="radar-label label-top">DEFENSIVE OPERATIONS</span><span className="radar-label label-right">THREAT ANALYSIS</span><span className="radar-label label-bottom">CONTROL VALIDATION</span><span className="radar-node node-one"/><span className="radar-node node-two"/><span className="radar-node node-three"/></div><div className="visual-caption"><span className="pulse-dot"/>SYSTEM OVERVIEW <span>·</span> SYNTHETIC DATA ONLY</div></div></section>
@@ -347,6 +402,66 @@ function App() {
           </>}
 
           {catalog && !selectedChallenge && view === 'challenges' && <section className="catalog-page"><div className="page-heading"><div><div className="overline small-overline">DISCOVER & INVESTIGATE</div><h1>Challenge catalog</h1><p>Find exercises by division, difficulty, operating environment, and required tools.</p></div><span className="catalog-total">{filteredChallenges.length} <small>matching entries</small></span></div><div className="filter-panel"><div className="search-field"><Icon name="search" size={18}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search challenges, subjects, tools…" aria-label="Search challenges"/></div><div className="filter-row"><label><span>Operational division</span><select value={activeDivision} onChange={(event) => setActiveDivision(event.target.value)}><option value="all">All divisions</option>{DIVISIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label><span>Difficulty</span><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="all">All difficulties</option>{DIFFICULTIES.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}</select></label><label><span>Required / optional tool</span><select value={tool} onChange={(event) => setTool(event.target.value)}><option value="all">All tools</option>{availableTools.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label><span>Environment</span><select value={environment} onChange={(event) => setEnvironment(event.target.value)}><option value="all">All environments</option>{availableEnvironments.map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}</select></label><button className="clear-filters" onClick={resetFilters}><Icon name="close" size={14}/> Clear filters</button></div></div><div className="active-filter-line"><span>{activeDivision === 'all' ? 'All operational divisions' : DIVISIONS.find((item) => item.id === activeDivision)?.label}</span><span className="filter-divider">/</span><span>{difficulty === 'all' ? 'All difficulty levels' : titleCase(difficulty)}</span></div>{filteredChallenges.length ? <div className="challenge-grid">{filteredChallenges.map((challenge) => <ChallengeCard key={challenge.challenge_id} challenge={challenge} onOpen={openChallenge}/>)}</div> : <EmptyState title="No matching challenges" message="No current catalog entries match these filters. Clear the filters to see every available challenge, or check back when additional challenges are approved and published." actionLabel="Clear all filters" onAction={resetFilters}/>}</section>}
+
+          {catalog && !selectedChallenge && view === 'tools' && <section className="tool-library-page">
+            <div className="page-heading">
+              <div><div className="overline small-overline">APPLICATION ECOSYSTEM</div><h1>Cybersecurity Tool Library</h1><p>Browse the applications associated with Adversarial-OPSEC training, investigations, and proposed laboratory profiles.</p></div>
+              <span className="catalog-total">{TOOL_REGISTRY.length} <small>registered tools</small></span>
+            </div>
+            <div className="tool-library-notice"><Icon name="info" size={17}/><div><strong>Registry catalog — integrations not yet connected</strong><span>Application records identify separately maintained software; AOPSEC does not claim authorship or bundle third-party application code. Every profile uses original AOPSEC-authored learning guidance. No third-party GitHub repository or vendor-documentation links are embedded. Installation detection, browser launching, and remote workspace sessions are not implemented yet.</span></div></div>
+            <div className="tool-library-filter-panel">
+              <div className="search-field"><Icon name="search" size={18}/><input value={toolSearch} onChange={(event) => setToolSearch(event.target.value)} placeholder="Search tools, capabilities, environments…" aria-label="Search cybersecurity tools"/></div>
+              <div className="tool-library-filter-row">
+                <label><span>Tool category</span><select value={toolCategory} onChange={(event) => setToolCategory(event.target.value)}><option value="all">All 14 categories</option>{TOOL_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+                <label><span>Operating environment</span><select value={toolPlatform} onChange={(event) => setToolPlatform(event.target.value)}><option value="all">All environments</option><option value="linux">Linux / Ubuntu / Kali</option><option value="windows">Windows</option><option value="macos">macOS</option><option value="browser">Browser / hosted service</option></select></label>
+                <button className="clear-filters" onClick={resetToolFilters}><Icon name="close" size={14}/> Clear filters</button>
+              </div>
+            </div>
+            <div className="tool-category-strip" aria-label="Tool category filters">
+              <button className={toolCategory === 'all' ? 'active' : ''} onClick={() => setToolCategory('all')}>All categories <span>{TOOL_REGISTRY.length}</span></button>
+              {TOOL_CATEGORIES.map((category) => <button key={category.id} className={toolCategory === category.id ? 'active' : ''} onClick={() => setToolCategory(category.id)}>{category.name}<span>{TOOL_REGISTRY.filter((entry) => entry.categoryId === category.id).length}</span></button>)}
+            </div>
+            <div className="tool-library-layout">
+              <div className="tool-library-results">
+                <div className="tool-result-heading"><div><h2>Registered applications</h2><p>Choose an application to inspect its requirements and laboratory boundary.</p></div><span>{filteredToolEntries.length} results</span></div>
+                {filteredToolEntries.length ? <div className="registry-tool-grid">{filteredToolEntries.map((entry) => {
+                  const category = TOOL_CATEGORIES.find((item) => item.id === entry.categoryId);
+                  return <button type="button" key={entry.id} className={`registry-tool-card ${selectedRegistryTool?.id === entry.id ? 'selected' : ''}`} onClick={() => setSelectedToolId(entry.id)} aria-pressed={selectedRegistryTool?.id === entry.id}>
+                    <div className="registry-tool-topline"><span>{category?.name ?? titleCase(entry.categoryId)}</span><span className="registry-state">CATALOG ONLY</span></div>
+                    <h3>{entry.name}</h3>
+                    <p>{entry.purpose}</p>
+                    <div className="registry-tool-tags"><span>{toolAccessLabel(entry.accessMode)}</span><span>{entry.supportedOperatingSystems.slice(0, 2).join(' · ')}</span></div>
+                  </button>;
+                })}</div> : <EmptyState title="No tools match these filters" message="Try a different search term, operating environment, or category." actionLabel="Clear tool filters" onAction={resetToolFilters}/>}
+              </div>
+              <aside className="registry-tool-detail">
+                {selectedRegistryTool ? <>
+                  <div className="registry-detail-kicker">{TOOL_CATEGORIES.find((item) => item.id === selectedRegistryTool.categoryId)?.name ?? titleCase(selectedRegistryTool.categoryId)}</div>
+                  <h2>{selectedRegistryTool.name}</h2>
+                  <p className="registry-detail-purpose">{selectedRegistryTool.purpose}</p>
+                  <div className="registry-detail-status"><span className="status-dot"/><div><strong>Catalog entry — integration not verified</strong><small>This is a separately maintained application. AOPSEC does not claim authorship or bundle its source code.</small></div></div>
+                  <div className="registry-detail-block"><span className="meta-label">ACCESS MODEL</span><strong>{toolAccessLabel(selectedRegistryTool.accessMode)}</strong></div>
+                  <div className="registry-detail-block"><span className="meta-label">SUPPORTED ENVIRONMENTS</span><strong>{selectedRegistryTool.supportedOperatingSystems.join(' · ')}</strong></div>
+                  <div className="registry-detail-block"><span className="meta-label">PROPOSED WORKSPACE PROFILE</span><strong>{selectedRegistryTool.proposedWorkspaceProfile}</strong></div>
+                  <div className="registry-detail-block"><span className="meta-label">LICENSING / ACCOUNT NOTES</span><p>{selectedRegistryTool.licenseNote}</p></div>
+                  <div className="registry-safety"><Icon name="lock" size={16}/><div><strong>Safety boundary</strong><p>{selectedRegistryTool.safetyBoundary}</p></div></div>
+                  <details className="aopsec-tool-guide">
+                    <summary><span>AOPSEC ORIGINAL LEARNING MATERIAL</span><strong>Open Adversarial-OPSEC guide</strong></summary>
+                    {(() => { const guide = buildAopsecToolGuide(selectedRegistryTool); return <div className="aopsec-tool-guide-content">
+                      <p>{guide.overview}</p>
+                      <h4>Learning objectives</h4><ul>{guide.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
+                      <h4>Prerequisites</h4><ul>{guide.prerequisites.map((item) => <li key={item}>{item}</li>)}</ul>
+                      <h4>Guided workflow</h4><ol>{guide.workflow.map((item) => <li key={item}>{item}</li>)}</ol>
+                      <h4>Evidence to retain</h4><ul>{guide.evidence.map((item) => <li key={item}>{item}</li>)}</ul>
+                      <div className="aopsec-guide-exercise"><strong>AOPSEC practice activity</strong><p>{guide.exercise}</p></div>
+                      <div className="aopsec-guide-boundary"><strong>Scope and safety</strong><p>{guide.safetyBoundary}</p></div>
+                    </div>; })()}
+                  </details>
+                  <div className="registry-launch-state"><Icon name="info" size={15}/><span>{selectedRegistryTool.launchState === 'workspace-not-connected' ? 'Proposed remote workspace is not connected.' : 'No local detection or launch adapter is connected.'} This entry cannot launch the application yet.</span></div>
+                </> : <EmptyState title="Select a tool" message="Choose a registered application to view its details."/>}
+              </aside>
+            </div>
+          </section>}
 
           {catalog && !selectedChallenge && view === 'learning' && <section className="learning-page"><div className="page-heading"><div><div className="overline small-overline">INSTRUCTION MODEL</div><h1>Adaptive learning paths</h1><p>The portal is designed to adjust instruction depth to the selected difficulty and the learner's prerequisites.</p></div><span className="stage-pill">IMPLEMENTATION IN PROGRESS</span></div><div className="learning-level-selector"><span>Preview guidance level</span><div className="level-buttons">{DIFFICULTIES.map((level) => <button key={level} className={learningLevel === level ? 'active' : ''} onClick={() => setLearningLevel(level)}>{titleCase(level)}</button>)}</div></div><div className="learning-preview"><div className="learning-preview-heading"><div className="learning-icon"><Icon name="book" size={24}/></div><div><span className="eyebrow">{titleCase(learningLevel)} INSTRUCTION PROFILE</span><h2>{learningLevel === 'beginner' ? 'Build a strong foundation.' : learningLevel === 'intermediate' ? 'Connect the evidence.' : learningLevel === 'advanced' ? 'Work independently across sources.' : 'Demonstrate expert judgment.'}</h2></div></div><div className="learning-columns"><div><h3>Guidance model</h3><ul>{(learningLevel === 'beginner' ? ['Foundational terminology and prerequisites','Step-by-step tool demonstrations using safe sample data','Frequent checkpoints and contextual hints','Explanations of why each step matters'] : learningLevel === 'intermediate' ? ['Structured objectives and investigation milestones','Tool-specific guidance with limited hints','Multi-step evidence interpretation','Explicit separation of observations and inference'] : learningLevel === 'advanced' ? ['Reduced scaffolding and independent method selection','Multi-source correlation and troubleshooting','Deeper technical deliverables','Focused feedback on evidence quality'] : ['Minimal hints and complex enterprise-style scenarios','Independent execution and extensive evidence correlation','Defensible technical decisions under uncertainty','Rigorous assessment and professional reporting']).map((item) => <li key={item}>{item}</li>)}</ul></div><div><h3>Current implementation status</h3><p>The difficulty selector and this guidance preview are interactive. The versioned learning-content contract, contextual hint engine, tracked checkpoints, and personalized prerequisite recommendations are not implemented yet.</p><div className="implementation-note"><Icon name="info" size={16}/> No fake completion, participant score, or persistent progress is displayed.</div></div></div></div></section>}
 

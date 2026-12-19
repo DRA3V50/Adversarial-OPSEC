@@ -245,3 +245,86 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 560px) {
   .public-mode { font-size: 8px; }.avatar { display: none; }.welcome-copy h1 { font-size: 36px; }.division-cards, .challenge-grid { grid-template-columns: 1fr; }.section-header { align-items: flex-start; flex-direction: column; }.page-heading { align-items: flex-start; flex-direction: column; }.catalog-total { text-align: left; }.filter-row label { min-width: 100%; }.detail-title-row h1 { font-size: 22px; }.detail-quick-meta { gap: 10px; }.tab-panel { padding: 15px; }.requirement-grid { grid-template-columns: 1fr; }.detail-aside { grid-template-columns: 1fr; }.learning-level-selector { align-items: flex-start; flex-direction: column; }.learning-columns, .lab-status-grid { grid-template-columns: 1fr; }.lab-feature { flex-direction: column; padding: 18px; }.evidence-row { align-items: flex-start; flex-wrap: wrap; }.download-link { margin-left: 46px; }.footer { padding: 13px 17px; flex-direction: column; }
 }
+
+
+/* Cybersecurity Tool Library — registry-driven interface */
+.tool-library-page { display: grid; gap: 14px; }
+.tool-library-notice { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; border: 1px solid rgba(120, 169, 237, .2); border-radius: 8px; background: rgba(61, 105, 151, .075); color: #9dbce0; }
+.tool-library-notice svg { flex: 0 0 auto; margin-top: 1px; }
+.tool-library-notice div { display: grid; gap: 4px; }
+.tool-library-notice strong { color: #c6d9ed; font-size: 10px; }
+.tool-library-notice span { color: #91a9c1; font-size: 9px; line-height: 1.6; }
+.tool-library-filter-panel { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: rgba(14, 27, 42, .76); }
+.tool-library-filter-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.tool-library-filter-row label { display: grid; gap: 6px; flex: 1 1 205px; min-width: 180px; }
+.tool-library-filter-row label > span { color: #7f94a9; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.tool-library-filter-row select { width: 100%; border: 1px solid var(--border); border-radius: 5px; background: #0b1725; color: #c6d5e4; padding: 9px 10px; font: 10px var(--sans); }
+.tool-category-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: thin; }
+.tool-category-strip button { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 7px 9px; border: 1px solid var(--border); border-radius: 5px; color: #8da2b7; background: rgba(12, 24, 37, .75); font-size: 9px; white-space: nowrap; cursor: pointer; }
+.tool-category-strip button:hover, .tool-category-strip button.active { border-color: rgba(100, 217, 198, .4); color: #b7eee2; background: rgba(100, 217, 198, .08); }
+.tool-category-strip button span { color: #6f879d; font: 8px var(--mono); }
+.tool-library-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr); align-items: start; gap: 13px; }
+.tool-library-results { min-width: 0; }
+.tool-result-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 2px 0 11px; }
+.tool-result-heading h2 { margin: 0; color: #dce7f1; font: 700 15px var(--display); }
+.tool-result-heading p { margin: 5px 0 0; color: #8298ad; font-size: 9px; }
+.tool-result-heading > span { flex: 0 0 auto; color: #83a99f; font: 9px var(--mono); }
+.registry-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.registry-tool-card { display: flex; flex-direction: column; align-items: stretch; min-width: 0; min-height: 174px; padding: 13px; border: 1px solid var(--border); border-radius: 8px; color: inherit; background: linear-gradient(145deg, rgba(17, 33, 49, .9), rgba(11, 22, 34, .9)); text-align: left; cursor: pointer; transition: border-color .15s ease, transform .15s ease, background .15s ease; }
+.registry-tool-card:hover { border-color: rgba(100, 217, 198, .35); transform: translateY(-1px); }
+.registry-tool-card.selected { border-color: rgba(100, 217, 198, .6); background: linear-gradient(145deg, rgba(20, 48, 58, .92), rgba(11, 25, 38, .94)); box-shadow: inset 0 0 0 1px rgba(100, 217, 198, .07); }
+.registry-tool-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; color: #7e9eab; font: 8px var(--mono); line-height: 1.4; }
+.registry-state { flex: 0 0 auto; padding: 3px 5px; border: 1px solid rgba(234, 182, 109, .18); border-radius: 3px; color: #d6b47d; background: rgba(234, 182, 109, .055); font-size: 7px; letter-spacing: .04em; }
+.registry-tool-card h3 { margin: 12px 0 6px; color: #e0eaf3; font: 700 13px var(--display); }
+.registry-tool-card p { margin: 0; color: #91a5b9; font-size: 9px; line-height: 1.55; flex: 1; }
+.registry-tool-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+.registry-tool-tags span { display: inline-flex; padding: 4px 6px; border: 1px solid rgba(122, 150, 176, .13); border-radius: 4px; color: #8ca4ba; background: rgba(110, 140, 167, .045); font: 7px var(--mono); }
+.registry-tool-detail { position: sticky; top: 14px; display: grid; gap: 12px; min-width: 0; padding: 17px; border: 1px solid rgba(100, 217, 198, .19); border-radius: 9px; background: radial-gradient(ellipse at 90% 0%, rgba(58, 139, 139, .12), transparent 37%), rgba(13, 27, 41, .94); }
+.registry-detail-kicker { color: #83cabb; font: 8px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.registry-tool-detail h2 { margin: -5px 0 0; color: #e4edf5; font: 700 20px var(--display); }
+.registry-detail-purpose { margin: -4px 0 0; color: #9db0c2; font-size: 10px; line-height: 1.65; }
+.registry-detail-status { display: flex; align-items: flex-start; gap: 8px; padding: 9px; border: 1px solid rgba(234, 182, 109, .17); border-radius: 6px; background: rgba(157, 112, 43, .055); }
+.registry-detail-status .status-dot { width: 7px; height: 7px; margin-top: 3px; border-radius: 50%; background: #d4ac6e; box-shadow: 0 0 8px rgba(212, 172, 110, .35); }
+.registry-detail-status div { display: grid; gap: 3px; }
+.registry-detail-status strong { color: #e0c493; font-size: 9px; }
+.registry-detail-status small { color: #a38e6f; font-size: 8px; line-height: 1.5; }
+.registry-detail-block { display: grid; gap: 5px; padding-bottom: 10px; border-bottom: 1px solid rgba(120, 148, 173, .12); }
+.registry-detail-block strong { color: #cad8e5; font-size: 9px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
+.registry-detail-block p { margin: 0; color: #93a8bb; font-size: 9px; line-height: 1.55; }
+.registry-safety { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid rgba(100, 217, 198, .13); border-radius: 6px; background: rgba(100, 217, 198, .045); }
+.registry-safety svg { flex: 0 0 auto; color: #80c9b9; }
+.registry-safety strong { color: #abd8ce; font-size: 9px; }
+.registry-safety p { margin: 4px 0 0; color: #91ada9; font-size: 8px; line-height: 1.6; }
+.registry-launch-state { display: flex; align-items: flex-start; gap: 7px; color: #8499ad; font-size: 8px; line-height: 1.55; }
+.registry-launch-state svg { flex: 0 0 auto; color: #7ea7cf; }
+.tool-library-link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 13px; border: 1px solid var(--border); border-radius: 7px; background: rgba(14, 27, 42, .6); }
+.tool-library-link-row > div { display: grid; gap: 4px; }
+.tool-library-link-row strong { color: #d3e0eb; font-size: 10px; }
+.tool-library-link-row span { color: #8299ad; font-size: 9px; line-height: 1.45; }
+.tool-library-link-row .secondary-button { flex: 0 0 auto; }
+@media (max-width: 1050px) {
+  .tool-library-layout { grid-template-columns: minmax(0, 1fr); }
+  .registry-tool-detail { position: static; }
+}
+@media (max-width: 620px) {
+  .registry-tool-grid { grid-template-columns: minmax(0, 1fr); }
+  .tool-library-link-row { align-items: flex-start; flex-direction: column; }
+  .tool-library-link-row .secondary-button { width: 100%; justify-content: center; }
+}
+
+
+/* Original Adversarial-OPSEC tool guides — internal learning content, no external documentation links. */
+.aopsec-tool-guide { border: 1px solid rgba(100, 217, 198, .23); border-radius: 7px; background: rgba(9, 22, 33, .82); overflow: hidden; }
+.aopsec-tool-guide summary { display: grid; gap: 5px; padding: 11px 12px; cursor: pointer; list-style: none; }
+.aopsec-tool-guide summary::-webkit-details-marker { display: none; }
+.aopsec-tool-guide summary span { color: #83cabb; font: 8px var(--mono); letter-spacing: .1em; }
+.aopsec-tool-guide summary strong { color: #c9eee5; font-size: 10px; }
+.aopsec-tool-guide[open] summary { border-bottom: 1px solid rgba(120, 148, 173, .14); }
+.aopsec-tool-guide-content { display: grid; gap: 8px; padding: 12px; }
+.aopsec-tool-guide-content p { margin: 0; color: #9db0c2; font-size: 9px; line-height: 1.65; }
+.aopsec-tool-guide-content h4 { margin: 5px 0 0; color: #c9dce9; font: 700 9px var(--sans); }
+.aopsec-tool-guide-content ul, .aopsec-tool-guide-content ol { display: grid; gap: 5px; margin: 0; padding-left: 18px; color: #91a7bb; font-size: 9px; line-height: 1.6; }
+.aopsec-guide-exercise, .aopsec-guide-boundary { padding: 9px; border-radius: 5px; background: rgba(100, 217, 198, .045); border: 1px solid rgba(100, 217, 198, .12); }
+.aopsec-guide-exercise strong, .aopsec-guide-boundary strong { display: block; margin-bottom: 4px; color: #abd8ce; font-size: 9px; }
+.aopsec-guide-boundary { background: rgba(234, 182, 109, .04); border-color: rgba(234, 182, 109, .14); }
+.aopsec-guide-boundary strong { color: #e0c493; }
