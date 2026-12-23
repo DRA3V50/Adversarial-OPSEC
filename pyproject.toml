@@ -28,3 +28,5 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+lab = ["Flask>=3.1,<4"]

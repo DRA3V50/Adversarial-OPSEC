@@ -328,3 +328,58 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .aopsec-guide-exercise strong, .aopsec-guide-boundary strong { display: block; margin-bottom: 4px; color: #abd8ce; font-size: 9px; }
 .aopsec-guide-boundary { background: rgba(234, 182, 109, .04); border-color: rgba(234, 182, 109, .14); }
 .aopsec-guide-boundary strong { color: #e0c493; }
+.lab-controls {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(14, 27, 42, .7);
+}
+
+.lab-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.lab-action-row button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.lab-action-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.lab-launch-disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.lab-feedback {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 15px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.success-feedback {
+  color: #8ed8bd;
+  border: 1px solid rgba(100, 217, 198, .2);
+  background: rgba(100, 217, 198, .06);
+}
+
+.error-feedback {
+  color: #e5a1a1;
+  border: 1px solid rgba(220, 100, 100, .2);
+  background: rgba(220, 100, 100, .06);
+}

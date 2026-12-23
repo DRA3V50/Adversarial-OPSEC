@@ -268,6 +268,16 @@ function ChallengeDetail({ challenge, tab, setTab, onBack, onBrowseTools }: { ch
   );
 }
 
+type LabStatus = {
+  controller: string;
+  distribution: string;
+  vnc: boolean;
+  websockify: boolean;
+  desktop_url: string | null;
+  binding: string;
+  deployment: string;
+};
+
 function App() {
   const [catalog, setCatalog] = useState<PublicCatalog | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -285,6 +295,10 @@ function App() {
   const [toolCategory, setToolCategory] = useState('all');
   const [toolPlatform, setToolPlatform] = useState('all');
   const [selectedToolId, setSelectedToolId] = useState('nmap');
+  const [labStatus, setLabStatus] = useState<LabStatus | null>(null);
+  const [labBusy, setLabBusy] = useState(false);
+  const [labError, setLabError] = useState('');
+  const [labMessage, setLabMessage] = useState('');
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}catalog/challenges.json`)
@@ -294,6 +308,43 @@ function App() {
       })
       .then((data) => setCatalog(data))
       .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : 'Unable to load public challenge catalog.'));
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+
+    let active = true;
+
+    const refreshLabStatus = async () => {
+      try {
+        const response = await fetch('http://127.0.0.1:8765/api/lab/status');
+        if (!response.ok) {
+          throw new Error(`Lab controller returned HTTP ${response.status}.`);
+        }
+
+        const data = await response.json() as LabStatus;
+
+        if (active) {
+          setLabStatus(data);
+          setLabError('');
+        }
+      } catch (error) {
+        if (active) {
+          setLabStatus(null);
+          setLabError(error instanceof Error ? error.message : 'Unable to reach the local lab controller.');
+        }
+      }
+    };
+
+    void refreshLabStatus();
+    const interval = window.setInterval(() => {
+      void refreshLabStatus();
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   const challenges = catalog?.challenges ?? [];
@@ -344,6 +395,38 @@ function App() {
     setToolCategory('all');
     setToolPlatform('all');
     setSelectedToolId('nmap');
+  };
+
+  const performLabAction = async (action: 'start' | 'stop' | 'reset') => {
+    if (!import.meta.env.DEV || labBusy) return;
+
+    setLabBusy(true);
+    setLabError('');
+    setLabMessage('');
+
+    try {
+      const response = await fetch(`http://127.0.0.1:8765/api/lab/${action}`, {
+        method: 'POST',
+      });
+      const data = await response.json() as LabStatus & { error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error || `Lab ${action} request failed (${response.status}).`);
+      }
+
+      setLabStatus(data);
+      setLabMessage(
+        action === 'start'
+          ? 'Local Kali laboratory started.'
+          : action === 'stop'
+            ? 'Local laboratory stopped.'
+            : 'Local laboratory reset request completed.'
+      );
+    } catch (error) {
+      setLabError(error instanceof Error ? error.message : 'The lab operation failed.');
+    } finally {
+      setLabBusy(false);
+    }
   };
 
   const chooseDivision = (division: string) => {
@@ -465,7 +548,162 @@ function App() {
 
           {catalog && !selectedChallenge && view === 'learning' && <section className="learning-page"><div className="page-heading"><div><div className="overline small-overline">INSTRUCTION MODEL</div><h1>Adaptive learning paths</h1><p>The portal is designed to adjust instruction depth to the selected difficulty and the learner's prerequisites.</p></div><span className="stage-pill">IMPLEMENTATION IN PROGRESS</span></div><div className="learning-level-selector"><span>Preview guidance level</span><div className="level-buttons">{DIFFICULTIES.map((level) => <button key={level} className={learningLevel === level ? 'active' : ''} onClick={() => setLearningLevel(level)}>{titleCase(level)}</button>)}</div></div><div className="learning-preview"><div className="learning-preview-heading"><div className="learning-icon"><Icon name="book" size={24}/></div><div><span className="eyebrow">{titleCase(learningLevel)} INSTRUCTION PROFILE</span><h2>{learningLevel === 'beginner' ? 'Build a strong foundation.' : learningLevel === 'intermediate' ? 'Connect the evidence.' : learningLevel === 'advanced' ? 'Work independently across sources.' : 'Demonstrate expert judgment.'}</h2></div></div><div className="learning-columns"><div><h3>Guidance model</h3><ul>{(learningLevel === 'beginner' ? ['Foundational terminology and prerequisites','Step-by-step tool demonstrations using safe sample data','Frequent checkpoints and contextual hints','Explanations of why each step matters'] : learningLevel === 'intermediate' ? ['Structured objectives and investigation milestones','Tool-specific guidance with limited hints','Multi-step evidence interpretation','Explicit separation of observations and inference'] : learningLevel === 'advanced' ? ['Reduced scaffolding and independent method selection','Multi-source correlation and troubleshooting','Deeper technical deliverables','Focused feedback on evidence quality'] : ['Minimal hints and complex enterprise-style scenarios','Independent execution and extensive evidence correlation','Defensible technical decisions under uncertainty','Rigorous assessment and professional reporting']).map((item) => <li key={item}>{item}</li>)}</ul></div><div><h3>Current implementation status</h3><p>The difficulty selector and this guidance preview are interactive. The versioned learning-content contract, contextual hint engine, tracked checkpoints, and personalized prerequisite recommendations are not implemented yet.</p><div className="implementation-note"><Icon name="info" size={16}/> No fake completion, participant score, or persistent progress is displayed.</div></div></div></div></section>}
 
-          {catalog && !selectedChallenge && view === 'labs' && <section className="labs-page"><div className="page-heading"><div><div className="overline small-overline">ISOLATED EXECUTION ENVIRONMENTS</div><h1>Laboratory workspaces</h1><p>Browser-launched, versioned operating environments for real technical exercises.</p></div><span className="stage-pill">PROOF OF CONCEPT NOT DEPLOYED</span></div><div className="lab-feature"><div className="lab-feature-symbol"><Icon name="terminal" size={32}/></div><div><span className="eyebrow">PREFERRED POC CANDIDATE</span><h2>Ubuntu / Linux browser workspace</h2><p>The architecture selects Kasm Workspaces as the preferred proof-of-concept candidate, subject to deployment, licensing, resource, and security validation. It must run on supported dedicated Linux infrastructure—not inside the current WSL distribution.</p><div className="lab-tags"><span>Ubuntu</span><span>Ephemeral sessions</span><span>Scoped lab network</span><span>Session reset</span></div></div></div><div className="lab-status-grid"><div><span className="meta-label">LAB BROKER</span><strong>Not deployed</strong><small>Kasm / alternative evaluation pending</small></div><div><span className="meta-label">BROWSER LAUNCH</span><strong>Not available</strong><small>No workspace sessions are being created</small></div><div><span className="meta-label">OFFENSIVE TOOL ISOLATION</span><strong>Not configured</strong><small>No Hydra or penetration-testing target is exposed</small></div></div><div className="safety-panel"><Icon name="lock" size={19}/><div><strong>Isolation is a release requirement</strong><p>Hydra, password-auditing tools, Nmap, and penetration-testing utilities will be available only inside explicitly authorized lab networks with synthetic or disposable targets, deny-by-default egress, session limits, logging, and reset controls. No public-target testing is provided.</p></div></div></section>}
+          {catalog && !selectedChallenge && view === 'labs' && (
+            <section className="labs-page">
+              <div className="page-heading">
+                <div>
+                  <div className="overline small-overline">ISOLATED EXECUTION ENVIRONMENTS</div>
+                  <h1>Laboratory workspaces</h1>
+                  <p>Locally controlled browser-based Linux laboratory environment.</p>
+                </div>
+                <span className="stage-pill">
+                  {import.meta.env.DEV ? 'LOCAL LAB POC' : 'LOCAL DEVELOPMENT ONLY'}
+                </span>
+              </div>
+
+              <div className="lab-feature">
+                <div className="lab-feature-symbol">
+                  <Icon name="terminal" size={32}/>
+                </div>
+                <div>
+                  <span className="eyebrow">LOCAL WORKSPACE</span>
+                  <h2>Kali Linux browser desktop</h2>
+                  <p>
+                    This proof of concept launches an isolated Kali Linux desktop
+                    through WSL2, TigerVNC, and noVNC. The controller and desktop
+                    services bind to localhost only. This is a local development
+                    integration, not a deployed multi-user remote workspace.
+                  </p>
+                  <div className="lab-tags">
+                    <span>Kali Linux</span>
+                    <span>WSL2</span>
+                    <span>Localhost only</span>
+                    <span>noVNC</span>
+                    <span>Manual session control</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lab-status-grid">
+                <div>
+                  <span className="meta-label">LAB CONTROLLER</span>
+                  <strong>{labStatus?.controller === 'online' ? 'Online' : 'Unavailable'}</strong>
+                  <small>127.0.0.1:8765</small>
+                </div>
+
+                <div>
+                  <span className="meta-label">KALI VNC DESKTOP</span>
+                  <strong>{labStatus?.vnc ? 'Running' : 'Stopped'}</strong>
+                  <small>Local VNC service · Port 5901</small>
+                </div>
+
+                <div>
+                  <span className="meta-label">BROWSER CONNECTION</span>
+                  <strong>{labStatus?.websockify ? 'Available' : 'Unavailable'}</strong>
+                  <small>Local noVNC gateway · Port 6080</small>
+                </div>
+              </div>
+
+              <div className="lab-controls">
+                <div className="section-heading">
+                  <span className="section-index">01</span>
+                  <div>
+                    <h2>Workspace controls</h2>
+                    <p>Manage your local Kali laboratory.</p>
+                  </div>
+                </div>
+
+                {!import.meta.env.DEV && (
+                  <div className="lab-unavailable">
+                    <Icon name="info" size={20}/>
+                    <div>
+                      <strong>Local development connection only</strong>
+                      <p>
+                        The localhost controller is not accessed by the public
+                        production portal. No remote laboratory service is deployed.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {import.meta.env.DEV && (
+                  <>
+                    <div className="lab-action-row">
+                      <button
+                        className="primary-button"
+                        disabled={labBusy || (labStatus?.vnc === true && labStatus?.websockify === true)}
+                        onClick={() => void performLabAction('start')}
+                      >
+                        <Icon name="terminal" size={16}/>
+                        {labBusy ? 'Working...' : 'Start laboratory'}
+                      </button>
+
+                      <button
+                        className="secondary-button"
+                        disabled={labBusy || !labStatus?.vnc}
+                        onClick={() => void performLabAction('stop')}
+                      >
+                        Stop laboratory
+                      </button>
+
+                      <button
+                        className="secondary-button"
+                        disabled={labBusy || !labStatus}
+                        onClick={() => void performLabAction('reset')}
+                      >
+                        Reset laboratory
+                      </button>
+
+                      <a
+                        className={`secondary-button ${labStatus?.vnc && labStatus?.websockify && labStatus.desktop_url ? '' : 'lab-launch-disabled'}`}
+                        href={labStatus?.desktop_url || undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-disabled={!labStatus?.vnc || !labStatus?.websockify || !labStatus?.desktop_url}
+                        onClick={(event) => {
+                          if (!labStatus?.vnc || !labStatus?.websockify || !labStatus.desktop_url) {
+                            event.preventDefault();
+                          }
+                        }}
+                      >
+                        <Icon name="monitor" size={16}/>
+                        Open Kali desktop
+                        <Icon name="external" size={14}/>
+                      </a>
+                    </div>
+
+                    {labMessage && (
+                      <div className="lab-feedback success-feedback">
+                        <Icon name="check" size={16}/>
+                        {labMessage}
+                      </div>
+                    )}
+
+                    {labError && (
+                      <div className="lab-feedback error-feedback">
+                        <Icon name="info" size={16}/>
+                        {labError}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="safety-panel">
+                <Icon name="lock" size={19}/>
+                <div>
+                  <strong>Isolation and authorization requirements</strong>
+                  <p>
+                    This local proof of concept does not authorize testing against
+                    public systems. Security tools must be used only against explicitly
+                    authorized isolated lab targets. The local VNC and controller
+                    services must remain bound to localhost and must never be exposed
+                    through public port forwarding.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
         <footer className="footer"><span>ADVERSARIAL-OPSEC <span className="footer-separator">/</span> BROWSER PORTAL PREVIEW</span><span>Public catalog · No accounts or remote labs connected</span></footer>
       </main>
